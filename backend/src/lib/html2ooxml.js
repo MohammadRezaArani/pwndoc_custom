@@ -8,6 +8,7 @@ const hljs = require('highlight.js');
 const RTL_STRONG_RE = /[\u0591-\u07FF\u200F\uFB1D-\uFDFD\uFE70-\uFEFC]/
 const LTR_STRONG_RE = /[A-Za-z]/
 const TRAILING_NEUTRAL_RE = /^([\s\S]*?)([\s.,;:!?،؛؟)\]}>»"']+)$/
+const URL_RE = /(https?:\/\/[^\s<>]+)/g
 
 function isRtlLanguage(lang) {
     return typeof lang === 'string' && /^(fa|ar|he|ur)(-|$)/i.test(lang.trim())
@@ -47,6 +48,28 @@ function detectParagraphDir(explicitDir, plainText, defaultDir = 'ltr') {
  * renders it on the visual end of the sentence.
  */
 function splitByBidi(text, paragraphIsRtl) {
+    // Keep embedded URLs intact as single LTR runs so slashes, colons, '?', '=',
+    // and trailing '/' never reorder inside RTL paragraphs.
+    if (URL_RE.test(text)) {
+        URL_RE.lastIndex = 0
+        const parts = text.split(URL_RE)
+        const result = []
+        for (const part of parts) {
+            if (!part) continue
+            URL_RE.lastIndex = 0
+            if (URL_RE.test(part)) {
+                URL_RE.lastIndex = 0
+                result.push({ text: part, isRtl: false, isUrl: true })
+            } else {
+                result.push(...splitByBidiPlain(part, paragraphIsRtl))
+            }
+        }
+        return result
+    }
+    return splitByBidiPlain(text, paragraphIsRtl)
+}
+
+function splitByBidiPlain(text, paragraphIsRtl) {
     const runs = []
     let currentText = ''
     let currentIsRtl = null
@@ -95,6 +118,7 @@ function html2ooxml(html, style = '', options = {}) {
     const defaultDir = opts.defaultDir === 'rtl' ? 'rtl' : 'ltr'
     const bidiLang = opts.bidiLang || 'fa-IR'
     const csFont = opts.csFont || null
+    const docHasRtl = defaultDir === 'rtl' || containsRtl(html)
 
     var doc = new docx.Document({sections:[]});
     var paragraphs = []
@@ -136,7 +160,7 @@ function html2ooxml(html, style = '', options = {}) {
 
         const pProps = { ...cBlock.props }
         if (cBlock.inCode) {
-            if (defaultDir === 'rtl') {
+            if (docHasRtl) {
                 pProps.bidirectional = false
                 pProps.alignment = docx.AlignmentType.LEFT
             }
@@ -145,8 +169,11 @@ function html2ooxml(html, style = '', options = {}) {
             if (!pProps.alignment && !pProps.heading) {
                 pProps.alignment = docx.AlignmentType.RIGHT
             }
-        } else if (useBidiXml && cBlock.explicitDir === 'ltr' && !pProps.alignment) {
+        } else if (useBidiXml && !pProps.alignment) {
             pProps.bidirectional = false
+            if (!pProps.heading) {
+                pProps.alignment = docx.AlignmentType.LEFT
+            }
         }
 
         const p = new docx.Paragraph(pProps)
@@ -161,20 +188,36 @@ function html2ooxml(html, style = '', options = {}) {
             }
 
             if (cBlock.inCode) {
-                p.addChildElement(new docx.TextRun({ ...token.props, text: token.text }))
+                const runOpts = { ...token.props, text: token.text }
+                if (docHasRtl) {
+                    runOpts.rightToLeft = false
+                    runOpts.language = { value: 'en-US', bidirectional: 'en-US' }
+                }
+                p.addChildElement(new docx.TextRun(runOpts))
                 continue
             }
 
             if (token.isCode) {
                 const runOpts = { ...token.props, text: token.text }
-                if (isRtl) runOpts.rightToLeft = false
+                if (isRtl || docHasRtl) {
+                    runOpts.rightToLeft = false
+                    runOpts.language = { value: 'en-US', bidirectional: 'en-US' }
+                }
                 p.addChildElement(new docx.TextRun(runOpts))
                 continue
             }
 
             if (!isRtl) {
-                // Pure-LTR paragraph: preserve exact upstream XML output
-                p.addChildElement(new docx.TextRun({ ...token.props, text: token.text }))
+                if (docHasRtl) {
+                    p.addChildElement(new docx.TextRun({
+                        ...token.props,
+                        text: token.text,
+                        rightToLeft: false
+                    }))
+                } else {
+                    // Pure-LTR document: preserve exact upstream XML output
+                    p.addChildElement(new docx.TextRun({ ...token.props, text: token.text }))
+                }
                 continue
             }
 
@@ -189,6 +232,8 @@ function html2ooxml(html, style = '', options = {}) {
                     if (csFont) runOpts.font = { cs: csFont }
                     if (runOpts.bold) runOpts.boldComplexScript = true
                     if (runOpts.italics) runOpts.italicsComplexScript = true
+                } else if (seg.isUrl) {
+                    runOpts.language = { value: 'en-US', bidirectional: 'en-US' }
                 }
                 p.addChildElement(new docx.TextRun(runOpts))
             }

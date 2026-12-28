@@ -1279,6 +1279,13 @@ module.exports = function () {
         expect(ooxml).toContain('<w:iCs/>')
       })
 
+      it('Keeps embedded URLs intact as LTR runs inside RTL text', () => {
+        var html = '<p dir="rtl">✓ https://semgrep.dev/docs/cheat-sheets/java-jsp-xss/</p>'
+        var ooxml = html2ooxml(html, '', { defaultDir: 'rtl' })
+        expect(ooxml).toContain('https://semgrep.dev/docs/cheat-sheets/java-jsp-xss/')
+        expect(ooxml).toContain('<w:rtl w:val="0"/>')
+      })
+
       it('Uses RFC 5987 Content-Disposition for Persian filenames in SendFile', () => {
         var httpResponse = require('../src/lib/httpResponse')
         var headers = {}
