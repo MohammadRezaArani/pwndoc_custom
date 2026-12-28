@@ -381,7 +381,7 @@ function html2ooxml(html, style = '', options = {}) {
             if (text && cBlock) {
                 const isCode = inCodeBlock || inInlineCode
                 const prev = cBlock.tokens[cBlock.tokens.length - 1]
-                if (canCoalesce && prev && prev.type === 'text' && prev.isCode === isCode) {
+                if (canCoalesce && !isCode && prev && prev.type === 'text' && !prev.isCode) {
                     prev.text += text
                 } else {
                     cBlock.tokens.push({
