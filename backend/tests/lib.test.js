@@ -1279,11 +1279,20 @@ module.exports = function () {
         expect(ooxml).toContain('<w:iCs/>')
       })
 
-      it('Keeps embedded URLs intact as LTR runs inside RTL text', () => {
+      it('Keeps embedded URLs intact as LTR runs wrapped with LRM inside RTL text', () => {
         var html = '<p dir="rtl">✓ https://semgrep.dev/docs/cheat-sheets/java-jsp-xss/</p>'
         var ooxml = html2ooxml(html, '', { defaultDir: 'rtl' })
-        expect(ooxml).toContain('https://semgrep.dev/docs/cheat-sheets/java-jsp-xss/')
+        expect(ooxml).toContain('\u200Ehttps://semgrep.dev/docs/cheat-sheets/java-jsp-xss/\u200E')
         expect(ooxml).toContain('<w:rtl w:val="0"/>')
+      })
+
+      it('Resets indent on code blocks and normalizes Arabic Yeh/Kaf in fa-IR runs', () => {
+        var html = '<p>برنامه هاي امنيتي</p><pre><code>GET /api/users?id=1 HTTP/1.1</code></pre>'
+        var ooxml = html2ooxml(html, '', { defaultDir: 'rtl', bidiLang: 'fa-IR' })
+        expect(ooxml).toContain('برنامه های امنیتی')
+        expect(ooxml).toContain('w:left="0"')
+        expect(ooxml).toContain('w:firstLine="0"')
+        expect(ooxml).toContain('<w:lang w:val="en-US" w:bidi="en-US"/>')
       })
 
       it('Uses RFC 5987 Content-Disposition for Persian filenames in SendFile', () => {

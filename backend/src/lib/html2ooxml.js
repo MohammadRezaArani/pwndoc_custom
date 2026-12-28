@@ -163,6 +163,7 @@ function html2ooxml(html, style = '', options = {}) {
             if (docHasRtl) {
                 pProps.bidirectional = false
                 pProps.alignment = docx.AlignmentType.LEFT
+                pProps.indent = { left: 0, right: 0, firstLine: 0 }
             }
         } else if (isRtl) {
             pProps.bidirectional = true
@@ -224,9 +225,17 @@ function html2ooxml(html, style = '', options = {}) {
             }
 
             for (const seg of splitByBidi(token.text, true)) {
+                let segText = seg.text
+                if (seg.isRtl && bidiLang === 'fa-IR') {
+                    // Normalize Arabic Yeh/Kaf to Persian Yeh/Kaf for consistent shaping
+                    segText = segText.replace(/\u064A/g, '\u06CC').replace(/\u0643/g, '\u06A9')
+                } else if (seg.isUrl) {
+                    // Lock trailing '/' and URL punctuation in LTR order inside RTL paragraphs
+                    segText = `\u200E${segText}\u200E`
+                }
                 const runOpts = {
                     ...token.props,
-                    text: seg.text,
+                    text: segText,
                     rightToLeft: seg.isRtl
                 }
                 if (seg.isRtl) {

@@ -687,6 +687,20 @@ async function prepAuditData(data, settings) {
                 else tmpFinding.cvss.environmentalCellColor = cellNoneColor
 
                 tmpFinding.cvssObj = cvssStrToObject(tmpCVSS.vectorString)
+            } else {
+                tmpFinding.cvss = {
+                    vectorString: "-",
+                    baseMetricScore: "-",
+                    baseSeverity: $t("Not Defined"),
+                    temporalMetricScore: "-",
+                    temporalSeverity: $t("Not Defined"),
+                    environmentalMetricScore: "-",
+                    environmentalSeverity: $t("Not Defined"),
+                    cellColor: cellNoneColor,
+                    temporalCellColor: cellNoneColor,
+                    environmentalCellColor: cellNoneColor
+                }
+                tmpFinding.cvssObj = cvssStrToObject("")
             }
         }
         
