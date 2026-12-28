@@ -130,6 +130,7 @@ function html2ooxml(html, style = '', options = {}) {
     var blockquote_dir_stack = []
     var inCodeBlock = false
     var inInlineCode = false
+    var canCoalesce = false
 
     function startBlock(props, attribs, forceCode = false) {
         const explicitDir = (attribs && attribs.dir)
@@ -156,7 +157,11 @@ function html2ooxml(html, style = '', options = {}) {
         const hasRtlContent = containsRtl(rawText)
         const dir = cBlock.inCode ? 'ltr' : detectParagraphDir(cBlock.explicitDir, rawText, defaultDir)
         const isRtl = dir === 'rtl'
-        const useBidiXml = isRtl || hasExplicitRtl || hasRtlContent || (defaultDir === 'rtl')
+        const useBidiXml = isRtl || hasExplicitRtl || hasRtlContent || docHasRtl
+        const hasNonWhitespaceText = rawText.trim().length > 0
+        const isCodeOnlyParagraph = !cBlock.inCode && hasNonWhitespaceText && cBlock.tokens
+            .filter(t => t.type === 'text' && t.text.trim().length > 0)
+            .every(t => t.isCode)
 
         const pProps = { ...cBlock.props }
         if (cBlock.inCode) {
@@ -176,6 +181,9 @@ function html2ooxml(html, style = '', options = {}) {
             pProps.bidirectional = false
             if (!pProps.heading) {
                 pProps.alignment = docx.AlignmentType.LEFT
+            }
+            if (isCodeOnlyParagraph) {
+                pProps.indent = { left: 0, right: 0, firstLine: 0 }
             }
         }
 
@@ -257,6 +265,7 @@ function html2ooxml(html, style = '', options = {}) {
     var parser = new htmlparser.Parser(
     {
         onopentag(tag, attribs) {
+            canCoalesce = false
             if (tag === "h1") {
                 startBlock({ heading: 'Heading1' }, attribs)
             }
@@ -370,16 +379,24 @@ function html2ooxml(html, style = '', options = {}) {
 
         ontext(text) {
             if (text && cBlock) {
-                cBlock.tokens.push({
-                    type: 'text',
-                    text,
-                    props: { ...cRunProperties },
-                    isCode: inCodeBlock || inInlineCode
-                })
+                const isCode = inCodeBlock || inInlineCode
+                const prev = cBlock.tokens[cBlock.tokens.length - 1]
+                if (canCoalesce && prev && prev.type === 'text' && prev.isCode === isCode) {
+                    prev.text += text
+                } else {
+                    cBlock.tokens.push({
+                        type: 'text',
+                        text,
+                        props: { ...cRunProperties },
+                        isCode
+                    })
+                }
+                canCoalesce = true
             }
         },
 
         onclosetag(tag) {
+            canCoalesce = false
             if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'p', 'pre', 'legend'].includes(tag)) {
                 flushBlock()
                 cParagraphProperties = {}

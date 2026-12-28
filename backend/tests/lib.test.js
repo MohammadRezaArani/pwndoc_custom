@@ -1248,19 +1248,21 @@ module.exports = function () {
         expect(ooxml).toContain('<w:bidi/>')
         expect(ooxml).toContain('<w:jc w:val="start"/>')
         expect(ooxml).toContain('<w:rtl/>')
-        expect(ooxml).toContain('<w:rtl w:val="0"/>')
+        expect(ooxml).toContain('<w:rtl w:val="false"/>')
         expect(ooxml).toContain('<w:lang w:bidi="fa-IR"/>')
         // Trailing ASCII '.' must be placed in an RTL run after the LTR word
         expect(ooxml).toMatch(/true<\/w:t><\/w:r><w:r><w:rPr>[\s\S]*?<w:rtl\/>[\s\S]*?<\/w:rPr><w:t xml:space="preserve">\.<\/w:t><\/w:r>/)
+        // Coalesced text: Persian words must stay in a single <w:t> run (not 1 run per char)
+        expect(ooxml).toContain('<w:t xml:space="preserve">مقدار برابر است با </w:t>')
       })
 
       it('Respects explicit dir="rtl" and keeps inline code and pre blocks LTR', () => {
         var html = '<p dir="rtl">دستور <code>curl https://example.com</code> اجرا شد.</p><pre><code>GET /admin HTTP/1.1</code></pre>'
         var ooxml = html2ooxml(html, '', { defaultDir: 'rtl', bidiLang: 'fa-IR' })
         expect(ooxml).toContain('<w:bidi/>')
-        expect(ooxml).toContain('<w:bidi w:val="0"/>')
+        expect(ooxml).toContain('<w:bidi w:val="false"/>')
         expect(ooxml).toContain('<w:rStyle w:val="CodeChar"/>')
-        expect(ooxml).toContain('<w:rtl w:val="0"/>')
+        expect(ooxml).toContain('<w:rtl w:val="false"/>')
         expect(ooxml).toContain('curl https://example.com')
       })
 
@@ -1269,7 +1271,7 @@ module.exports = function () {
         var ooxml = html2ooxml(html)
         expect(ooxml).toContain('<w:bidi/>')
         expect(ooxml).toContain('<w:rtl/>')
-        expect(ooxml).toContain('<w:rtl w:val="0"/>')
+        expect(ooxml).toContain('<w:rtl w:val="false"/>')
       })
 
       it('Adds boldComplexScript and italicsComplexScript on styled Persian runs', () => {
@@ -1283,7 +1285,7 @@ module.exports = function () {
         var html = '<p dir="rtl">✓ https://semgrep.dev/docs/cheat-sheets/java-jsp-xss/</p>'
         var ooxml = html2ooxml(html, '', { defaultDir: 'rtl' })
         expect(ooxml).toContain('\u200Ehttps://semgrep.dev/docs/cheat-sheets/java-jsp-xss/\u200E')
-        expect(ooxml).toContain('<w:rtl w:val="0"/>')
+        expect(ooxml).toContain('<w:rtl w:val="false"/>')
       })
 
       it('Resets indent on code blocks and normalizes Arabic Yeh/Kaf in fa-IR runs', () => {
@@ -1293,6 +1295,16 @@ module.exports = function () {
         expect(ooxml).toContain('w:left="0"')
         expect(ooxml).toContain('w:firstLine="0"')
         expect(ooxml).toContain('<w:lang w:val="en-US" w:bidi="en-US"/>')
+      })
+
+      it('Forces LTR, left alignment, and zero indent on code-only <p><code> and URL bullets inside mixed Persian fields', () => {
+        var html = '<p>توضیحات فارسی</p><p><code>GET /api/users?id=1</code></p><ul><li><p>https://semgrep.dev/docs/cheat-sheets/java-jsp-xss/</p></li></ul>'
+        var ooxml = html2ooxml(html)
+        expect(ooxml).toContain('<w:bidi w:val="false"/>')
+        expect(ooxml).toContain('<w:jc w:val="left"/>')
+        expect(ooxml).toContain('w:left="0"')
+        expect(ooxml).toContain('w:firstLine="0"')
+        expect(ooxml).toContain('https://semgrep.dev/docs/cheat-sheets/java-jsp-xss/')
       })
 
       it('Uses RFC 5987 Content-Disposition for Persian filenames in SendFile', () => {
