@@ -11,12 +11,12 @@ export function isRtlLocale(locale) {
 }
 
 const quasarLangLoaders = {
-  'en-US': () => import('quasar/lang/en-US'),
-  'fr-FR': () => import('quasar/lang/fr'),
-  'de-DE': () => import('quasar/lang/de'),
-  'zh-CN': () => import('quasar/lang/zh-CN'),
-  'pt-BR': () => import('quasar/lang/pt-BR'),
-  'fa-IR': () => import('quasar/lang/fa-IR')
+  'en-US': () => import('quasar/lang/en-US.js'),
+  'fr-FR': () => import('quasar/lang/fr.js'),
+  'de-DE': () => import('quasar/lang/de.js'),
+  'zh-CN': () => import('quasar/lang/zh-CN.js'),
+  'pt-BR': () => import('quasar/lang/pt-BR.js'),
+  'fa-IR': () => import('quasar/lang/fa-IR.js')
 }
 
 export async function applyLocaleDirection(locale) {
