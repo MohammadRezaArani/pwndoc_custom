@@ -67,18 +67,18 @@ export default defineConfig({
   },
   resolve: {
     extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue'],
-    alias: {
-      '@': path.resolve(frontendRoot, './src'),
-      'src': path.resolve(frontendRoot, './src'),
-      'components': path.resolve(frontendRoot, './src/components'),
-      'layouts': path.resolve(frontendRoot, './src/layouts'),
-      'pages': path.resolve(frontendRoot, './src/pages'),
-      'assets': path.resolve(frontendRoot, './src/assets'),
-      'boot': path.resolve(frontendRoot, './src/boot'),
-      'stores': path.resolve(frontendRoot, './src/stores'),
-      '#q-app/wrappers': path.resolve(frontendRoot, './node_modules/@quasar/app-webpack/exports/wrappers/wrappers.mjs'),
-      // Force Quasar to use client build for testing
-      'quasar': path.resolve(frontendRoot, './node_modules/quasar/dist/quasar.client.js')
-    }
+    alias: [
+      { find: '@', replacement: path.resolve(frontendRoot, './src') },
+      { find: 'src', replacement: path.resolve(frontendRoot, './src') },
+      { find: 'components', replacement: path.resolve(frontendRoot, './src/components') },
+      { find: 'layouts', replacement: path.resolve(frontendRoot, './src/layouts') },
+      { find: 'pages', replacement: path.resolve(frontendRoot, './src/pages') },
+      { find: 'assets', replacement: path.resolve(frontendRoot, './src/assets') },
+      { find: 'boot', replacement: path.resolve(frontendRoot, './src/boot') },
+      { find: 'stores', replacement: path.resolve(frontendRoot, './src/stores') },
+      { find: '#q-app/wrappers', replacement: path.resolve(frontendRoot, './node_modules/@quasar/app-webpack/exports/wrappers/wrappers.mjs') },
+      // Force bare 'quasar' imports to client build without hijacking 'quasar/lang/*.js'
+      { find: /^quasar$/, replacement: path.resolve(frontendRoot, './node_modules/quasar/dist/quasar.client.js') }
+    ]
   }
 })
