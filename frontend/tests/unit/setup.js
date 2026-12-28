@@ -40,6 +40,24 @@ if (!config.global.plugins) {
 // Only Quasar will be added globally
 // Pinia and i18n should be created per-test to avoid state pollution and warnings
 
+// Polyfill localStorage when Node 24+ shadows jsdom's global localStorage with undefined
+// (happens unless --localstorage-file is passed).
+if (typeof globalThis.localStorage === 'undefined') {
+  const store = new Map()
+  const memoryStorage = {
+    getItem: (key) => (store.has(String(key)) ? store.get(String(key)) : null),
+    setItem: (key, value) => { store.set(String(key), String(value)) },
+    removeItem: (key) => { store.delete(String(key)) },
+    clear: () => { store.clear() },
+    key: (index) => Array.from(store.keys())[index] ?? null,
+    get length() { return store.size }
+  }
+  Object.defineProperty(globalThis, 'localStorage', { value: memoryStorage, configurable: true, writable: true })
+  if (typeof window !== 'undefined') {
+    Object.defineProperty(window, 'localStorage', { value: memoryStorage, configurable: true, writable: true })
+  }
+}
+
 // Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
