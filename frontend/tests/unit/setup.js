@@ -41,16 +41,25 @@ if (!config.global.plugins) {
 // Pinia and i18n should be created per-test to avoid state pollution and warnings
 
 // Polyfill localStorage when Node 24+ shadows jsdom's global localStorage with undefined
-// (happens unless --localstorage-file is passed).
+// (happens unless --localstorage-file is passed). Inherit from Storage.prototype so
+// tests using vi.spyOn(Storage.prototype, 'getItem') still intercept calls.
 if (typeof globalThis.localStorage === 'undefined') {
   const store = new Map()
-  const memoryStorage = {
-    getItem: (key) => (store.has(String(key)) ? store.get(String(key)) : null),
-    setItem: (key, value) => { store.set(String(key), String(value)) },
-    removeItem: (key) => { store.delete(String(key)) },
-    clear: () => { store.clear() },
-    key: (index) => Array.from(store.keys())[index] ?? null,
-    get length() { return store.size }
+  const hasStorageProto = typeof Storage !== 'undefined' && Storage.prototype
+  const memoryStorage = hasStorageProto ? Object.create(Storage.prototype) : {}
+  const methods = {
+    getItem(key) { return store.has(String(key)) ? store.get(String(key)) : null },
+    setItem(key, value) { store.set(String(key), String(value)) },
+    removeItem(key) { store.delete(String(key)) },
+    clear() { store.clear() },
+    key(index) { return Array.from(store.keys())[index] ?? null }
+  }
+  if (hasStorageProto) {
+    Object.assign(Storage.prototype, methods)
+    Object.defineProperty(memoryStorage, 'length', { get: () => store.size, configurable: true })
+  } else {
+    Object.assign(memoryStorage, methods)
+    Object.defineProperty(memoryStorage, 'length', { get: () => store.size, configurable: true })
   }
   Object.defineProperty(globalThis, 'localStorage', { value: memoryStorage, configurable: true, writable: true })
   if (typeof window !== 'undefined') {
