@@ -1246,7 +1246,7 @@ module.exports = function () {
         var html = '<p>مقدار برابر است با true.</p>'
         var ooxml = html2ooxml(html)
         expect(ooxml).toContain('<w:bidi/>')
-        expect(ooxml).toContain('<w:jc w:val="right"/>')
+        expect(ooxml).toContain('<w:jc w:val="start"/>')
         expect(ooxml).toContain('<w:rtl/>')
         expect(ooxml).toContain('<w:rtl w:val="0"/>')
         expect(ooxml).toContain('<w:lang w:bidi="fa-IR"/>')

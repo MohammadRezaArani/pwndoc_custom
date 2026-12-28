@@ -220,7 +220,7 @@ defaultFilters.map = function(input, filter) {
 defaultFilters.NewLines = function(input) {
     const locale = translate.getLocale();
     const isRtl = html2ooxml.isRtlLanguage(locale) || html2ooxml.containsRtl(input);
-    var pPr = isRtl ? '<w:pPr><w:bidi/><w:jc w:val="right"/></w:pPr>' : '';
+    var pPr = isRtl ? '<w:pPr><w:bidi/><w:jc w:val="start"/></w:pPr>' : '';
     var pre = `<w:p>${pPr}<w:r><w:t>`;
     var post = '</w:t></w:r></w:p>';
     var lineBreak = '<w:br/>';
@@ -233,7 +233,7 @@ defaultFilters.NewLines = function(input) {
     inputArray.forEach(p => {
         if (isRtl) {
             const pIsRtl = html2ooxml.detectParagraphDir(null, p, html2ooxml.isRtlLanguage(locale) ? 'rtl' : 'ltr') === 'rtl';
-            const localPPr = pIsRtl ? '<w:pPr><w:bidi/><w:jc w:val="right"/></w:pPr>' : '';
+            const localPPr = pIsRtl ? '<w:pPr><w:bidi/><w:jc w:val="start"/></w:pPr>' : '';
             result += `<w:p>${localPPr}`;
             const lines = p.split(/\n/g);
             lines.forEach((line, idx) => {

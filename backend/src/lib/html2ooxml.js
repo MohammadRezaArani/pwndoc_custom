@@ -167,7 +167,9 @@ function html2ooxml(html, style = '', options = {}) {
         } else if (isRtl) {
             pProps.bidirectional = true
             if (!pProps.alignment && !pProps.heading) {
-                pProps.alignment = docx.AlignmentType.RIGHT
+                // In OOXML, <w:jc w:val="right"/> inside <w:bidi/> can mirror to visual
+                // left in Microsoft Word. Logical "start" always aligns right for RTL.
+                pProps.alignment = docx.AlignmentType.START
             }
         } else if (useBidiXml && !pProps.alignment) {
             pProps.bidirectional = false
